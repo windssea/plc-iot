@@ -1,6 +1,8 @@
 """MQTT configuration ingress owned by the Agent; reconnect never cancels apply."""
 import asyncio
 import uuid
+import os
+from .file_logs import FileLogs
 from collections import OrderedDict
 from dataclasses import replace
 
@@ -24,6 +26,8 @@ class MqttConfigService:
         self._deferred_acks=OrderedDict()
         self.gateway = agent.settings.gateway_id
         self.prefix = 'iot/v1/gateway/' + self.gateway + '/'
+        root = os.environ.get('IOT_FILE_LOG_DIRECTORY')
+        self.logs = FileLogs(self.gateway, agent.settings.data_directory, root) if root else None
         self.session_id = None
         self.last_error = None
         self.dropped = 0
@@ -60,6 +64,10 @@ class MqttConfigService:
                 if self.time_provider is not None:
                     self.time_provider.connect(self.session_id)
                 topics=[self.prefix+'config/set', self.prefix+'config/patch']
+                if self.logs:
+                    topics.extend([self.logs.topic+'/config', self.logs.topic+'/ack'])
+                    self.logs.heartbeat = 0
+                    self.logs.retry.clear()
                 platform=self.time_provider is not None and self.time_provider.platform
                 if platform:
                     topics.append(self.prefix+'time/response')
@@ -102,6 +110,23 @@ class MqttConfigService:
                             incoming = await asyncio.wait_for(connection.receive(),0.2)
                         except TimeoutError:
                             incoming = None
+                        if self.logs:
+                            consumed = incoming and incoming.topic in (self.logs.topic+'/config', self.logs.topic+'/ack')
+                            try:
+                                if consumed:
+                                    config = incoming.topic.endswith('/config')
+                                    response = None
+                                    if config or not incoming.retained:
+                                        response = await asyncio.to_thread(self.logs.receive, incoming.payload, config)
+                                else:
+                                    response = await asyncio.to_thread(self.logs.poll)
+                            except (OSError, ValueError, RecursionError):
+                                self.last_error = 'FILE_LOG_IO'
+                                response = None
+                            if response:
+                                await connection.publish(*response)
+                            if consumed:
+                                continue
                         if incoming is not None:
                             if platform and incoming.topic==self.prefix+'time/response':
                                 if incoming.received_mono_ms is not None:

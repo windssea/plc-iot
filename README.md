@@ -97,3 +97,5 @@ python3.12 -m venv .venv
 
 
 
+
+## [通用文件日志采集与安装配置](doc/file-logs.md)

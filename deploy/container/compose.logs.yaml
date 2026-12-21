@@ -1,0 +1,11 @@
+services:
+  iot:
+    environment:
+      IOT_FILE_LOG_DIRECTORY: /logs
+    volumes:
+      - type: bind
+        source: ${IOT_LOG_HOST_DIR:?Set IOT_LOG_HOST_DIR to an existing log directory}
+        target: /logs
+        read_only: true
+        bind:
+          create_host_path: false
