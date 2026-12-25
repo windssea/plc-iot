@@ -1,4 +1,4 @@
-"""First-boot local setup followed by the existing IoT Agent lifecycle.
+"""Set up the PLCnext IoT Hub Agent in a browser and supervise its local runtime.
 
 The setup page stays reachable while the agent runs, so a saved revision can be
 applied without leaving the process: the agent is restarted in place, the

@@ -1,10 +1,10 @@
-# 通用 IoT 文件日志
+# PLCnext IoT Hub · Agent 文件日志采集
 
 在启动 Agent 的环境中设置 IOT_FILE_LOG_DIRECTORY 为本地授权目录的绝对路径，并启用既有 MQTT 连接。默认不启用。授权目录应仅存放允许上传的日志，Agent 数据目录必须在其外部。采集器不创建日志目录或文件。Broker 应限制配置和回执主题的写入权限。
 
 裸机安装后在已有 /etc/plcnext-iot/agent.env 中追加 `IOT_FILE_LOG_DIRECTORY=/srv/iot-logs`，保留原 MQTT 设置。服务账户需要目录遍历、列举和文件读取权限。systemd 服务隔离了主目录和临时目录。容器使用含本次变更的镜像，在 deploy/container 下叠加 `-f compose.yaml -f compose.logs.yaml`，将 IOT_LOG_HOST_DIR 设为已存在的宿主机绝对目录。容器内固定只读挂载到 /logs。初始化网页不设置挂载或授权根。环境变量变更在进程下次启动时生效。
 
-Hub 保留发布到 ng/{gatewayId}/log/config 的示例为
+平台保留发布到 ng/{gatewayId}/log/config 的示例为
 
 ~~~json
 {"gatewayId":"g","profile":"wildcard01","version":1,"rules":[{"ruleId":"run","pathTemplate":"production/run-??*.log","intervalMs":1000,"startPosition":"BEGINNING","enabled":true}]}
@@ -14,7 +14,7 @@ Hub 保留发布到 ng/{gatewayId}/log/config 的示例为
 
 ## 分钟、小时和日期模板
 
-Agent 接受 wildcard01 的 rules[].pathTemplate 中的原始模板。Hub 和 Agent 均支持下表三种占位符，可重复、组合或与通配符混用。APPLIED 原样回显，日志段和 STORED 的 path 使用实际相对文件名。无需新增 MQTT 字段。
+Agent 接受 wildcard01 的 rules[].pathTemplate 中的原始模板。平台和 Agent 均支持下表三种占位符，可重复、组合或与通配符混用。APPLIED 原样回显，日志段和 STORED 的 path 使用实际相对文件名。无需新增 MQTT 字段。
 
 | 周期 | pathTemplate | 2026-12-21 14:07 示例 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Windows 和 Linux 容器使用可控时钟验证跨年 23:59 至 00:01 切换、
 
 复用 QoS 1 连接。每 10 秒在 ng/{gatewayId}/log/config/ack 回报 READY 或 APPLIED，应用后回显规则。sim02 配置不由该采集器处理。文件原始字节分段上传至 ng/{gatewayId}/log，每段最多 131072 字节，path 为实际相对路径。只接受 /log/ack 中非保留且身份、代次和起止偏移全部一致的 STORED。每个文件代次最多有一个待确认段，约 5 秒后重发原字节。不同文件独立确认，同一规则按文件名轮询。全局最多 32 个待确认段，达到上限时暂停读取新段，直到有回执释放空间。大量同时超时会延长重试和新文件等待时间。
 
-Agent 数据目录下 file-log-{gatewayId}.json 原子保存配置、断点和待确认段。END 对首次发现的每个文件从当时末尾开始，已有断点优先。同路径文件身份改变、长度缩短或断点前最多 128 字节变化时从零开启新代次。同一规则内按设备号和 inode 跟踪文件。目录内改名后仍匹配的文件沿用首次上传的 path 和 generation，Hub 上显示原路径，追加只发送新增字节。原名重建使用新代次。改名后不再匹配的文件不会继续读取，已缓存的段仍会重发。不同规则独立采集，重叠规则可能重复上报。轮询间已消失的内容无法恢复，同一文件快速截断重写或 inode 复用且断点前采样相同可能无法识别。历史路径断点不会自动清理。更换授权根时应停机核对并归档旧状态，避免跨目录续传。
+Agent 数据目录下 file-log-{gatewayId}.json 原子保存配置、断点和待确认段。END 对首次发现的每个文件从当时末尾开始，已有断点优先。同路径文件身份改变、长度缩短或断点前最多 128 字节变化时从零开启新代次。同一规则内按设备号和 inode 跟踪文件。目录内改名后仍匹配的文件沿用首次上传的 path 和 generation，平台上显示原路径，追加只发送新增字节。原名重建使用新代次。改名后不再匹配的文件不会继续读取，已缓存的段仍会重发。不同规则独立采集，重叠规则可能重复上报。轮询间已消失的内容无法恢复，同一文件快速截断重写或 inode 复用且断点前采样相同可能无法识别。历史路径断点不会自动清理。更换授权根时应停机核对并归档旧状态，避免跨目录续传。
 
 在仓库根设置 PYTHONPATH=src 后运行 python -m unittest tests.test_file_logs tests.test_platform_mqtt。测试只用临时目录与模拟连接。
 

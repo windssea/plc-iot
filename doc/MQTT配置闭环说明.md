@@ -1,6 +1,6 @@
-# MQTT 配置下发与确认
+# PLCnext IoT Hub · Agent MQTT 配置下发与确认
 
-当前可通过 MQTT 下发 PLC 的完整子设备快照，并收到配置协调器完成后的应用 ACK。仍由子设备编辑配置、按 PLC 汇总；本阶段不修改 Hub，也不增加设备层级。
+当前可通过 MQTT 下发 PLC 的完整子设备快照，并收到配置协调器完成后的应用 ACK。仍由子设备编辑配置、按 PLC 汇总；本阶段不修改平台，也不增加设备层级。
 
 ## 运行顺序
 
@@ -75,7 +75,7 @@ docker compose -f deploy/compose.mqtt-test.yml down
 ./.venv/Scripts/python.exe -m tools.mqtt_smoke
 ```
 
-要求 Docker 可用。脚本使用固定版本 `eclipse-mosquitto:2.0.22`，独立随机名称容器、回环地址临时端口、临时 Agent 数据库，验证完毕关闭线程/连接并删除容器。端口在容器重启期间保持不变。测试不连接现有 Broker，不使用 Hub，也不改模拟器已有状态。
+要求 Docker 可用。脚本使用固定版本 `eclipse-mosquitto:2.0.22`，独立随机名称容器、回环地址临时端口、临时 Agent 数据库，验证完毕关闭线程/连接并删除容器。端口在容器重启期间保持不变。测试不连接现有 Broker，不使用平台，也不改模拟器已有状态。
 
 验收覆盖 retained 启动、APPLIED、重复下发、版本冲突、旧版拒绝、非法配置、无驱动拒绝、正常 offline、LWT、Agent 重启、Broker 重启、新 sessionId、停用配置，以及真实 CLI 下发/恢复。
 
@@ -87,4 +87,4 @@ MQTT 的 PUBACK 只确认传输；满队列丢弃时也可能已有 PUBACK，发
 
 配置 ACK 尚无独立持久 Outbox，发送中断后依靠配置重发与存储幂等恢复。传输使用 clean_session=true，不依赖持久订阅队列。connect 超时设为 3 秒、SUBACK/PUBACK 等待 5 秒；系统 DNS 和线程退出仍受操作系统影响，不是进程硬终止期限。
 
-TLS 保持证书/主机名校验，但本地联调只验收了明文 Broker；生产证书、认证和 Broker Topic ACL 需在部署环境验证。`status` online 仅表示 MQTT 配置通道可用，不表示现场设备在线。契约中的 `event` Topic 已定义，Agent 尚未发布。Hub 对接仍未开始。
+TLS 保持证书/主机名校验，但本地联调只验收了明文 Broker；生产证书、认证和 Broker Topic ACL 需在部署环境验证。`status` online 仅表示 MQTT 配置通道可用，不表示现场设备在线。契约中的 `event` Topic 已定义，Agent 尚未发布。平台对接仍未开始。

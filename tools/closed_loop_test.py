@@ -1,4 +1,4 @@
-"""Closed-loop acceptance: local MQTT 1883, mock 2xModbus+2xOPC UA, config/data/status."""
+"""Test the PLCnext IoT Hub Agent with local MQTT 1883 and two Modbus plus two OPC UA mocks."""
 import argparse
 import asyncio
 from datetime import datetime, timezone
@@ -385,7 +385,7 @@ def markdown_report(recorder, extra):
         '# 闭环联调测试报告',
         '',
         f'日期：{utc_now()}  ',
-        '对象：PLCnext-iot Agent 0.2.0 + 本地 MQTT 1883 + PLCnext-mock-device  ',
+        '对象：PLCnext IoT Hub Agent 0.2.0 + 本地 MQTT 1883 + PLCnext-mock-device  ',
         '方案：[闭环联调测试方案](闭环联调测试方案.md)',
         '',
         '## 1. 结论',

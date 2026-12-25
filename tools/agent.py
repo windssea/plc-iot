@@ -1,4 +1,4 @@
-"""Run the local Agent lifecycle with optional read-only device collection."""
+"""Run the PLCnext IoT Hub Agent with optional read-only device collection."""
 import argparse
 import asyncio
 from dataclasses import asdict

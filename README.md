@@ -1,4 +1,6 @@
-# PLCnext IoT 子设备采集
+# PLCnext IoT Hub · Python Agent
+
+<img src="src/plcnext_iot/provisioning/web/brand/logo-full.svg" width="400" alt="PLCnext IoT Hub">
 
 跨项目协作入口：[六项目开发分工与全链路联调手册](../PLCnext-Hub-Backend/docs/architecture/six-project-integration-guide.md)。
 
@@ -6,7 +8,7 @@
 
 本轮禁止新建数据库的回归入口：`python tools/run_startup_regression.py`（55项，SQLite连接守卫）。全量`unittest discover`含自建临时SQLite夹具，本轮不再使用；此前误运行的执行偏差见[修复报告](doc/verification/2026-10-27-project-entry-python-startup.md)。
 
-在 PLCnext Linux 上运行独立 Agent，执行 PLC 子设备的数据采集配置。支持按设备增量 MQTT 下发；终端合并并保存完整配置，兼容既有完整快照入口。
+PLCnext IoT Hub 的 Python Agent 运行在 PLCnext Linux 或容器宿主机上，执行 PLC 子设备的数据采集配置。支持按设备增量 MQTT 下发；终端合并并保存完整配置，兼容既有完整快照入口。
 
 最新入口对账/重连分项见[2026-10-26报告](doc/verification/2026-10-26-events-reconnect.md)：2436事件完整前后缀、独立策略重算、2096真实STORED/本地释放及340时间无效明确拒绝；启动漏槽及全局unknown保留。测试脚本为 `tools/verify_event_live.py`，仅在既有开发SQLite已备份并显式迁移v2后使用，不创建临时数据库或更新长期运行镜像。
 
@@ -16,9 +18,11 @@
 
 已完成：契约 v1、配置事务与重启恢复、Modbus TCP 批量只读采集、OPC UA 只读采集、MQTT 配置 ACK、遥测补传、去重接收端、设备状态/心跳、浏览器初始化、多架构镜像和未签名 WBM 开发包。既有版本已与 PLCnext-mock-device、独立 Mosquitto 联调；本轮新增代码完成所列隔离与现有开发库/真实 Hub 的批次恢复验证，没有启动运行 Agent 或操作设备。
 
-尚未完成：运行 Agent 到 Hub 的设备全链路交付、平台授时/新诊断线上接入、PLC / WBM 真机安装、OPC UA `Sign`/`SignAndEncrypt` 证书、南向 MQTT、写设备命令、OTA、契约中的 `event` Topic 发布。心跳里的 `agentVersion` 现为 `0.2.0`。
+尚未完成：运行 Agent 到平台的设备全链路交付、平台授时/新诊断线上接入、PLC / WBM 真机安装、OPC UA `Sign`/`SignAndEncrypt` 证书、南向 MQTT、写设备命令、OTA、契约中的 `event` Topic 发布。心跳里的 `agentVersion` 现为 `0.2.0`。
 
 ## 已有内容
+
+- [Python Agent 中文接入操作手册](doc/Python-Agent接入操作手册.md) · 选择部署方式、连接平台、验收采集与排查故障。
 
 - [初始技术设计](doc/初始技术设计.md)：定位、职责、协议及阶段安排。
 - [IoT 采集执行设计](doc/IoT采集执行设计.md)：模块边界、任务隔离及故障验收。
@@ -92,7 +96,7 @@ python3.12 -m venv .venv
 
 启用 `--mqtt` 会同时开启遥测 Outbox 和补传；接收端使用 `python -m tools.telemetry_receive`。完整端到端验收见遥测说明。
 
-裸机 systemd 发布包、容器镜像和 WBM 开发包均已提供。容器与 systemd 默认 `--driver all`。下一步是目标 PLC 的安装与真机验收，之后再对接 Hub。
+裸机 systemd 发布包、容器镜像和 WBM 开发包均已提供。容器与 systemd 默认 `--driver all`。下一步是目标 PLC 的安装与真机验收，之后再对接平台。
 
 
 

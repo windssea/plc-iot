@@ -144,6 +144,8 @@ class SetupServer:
             return 200, 'text/javascript; charset=utf-8', (Path(__file__).parent/'web/app.js').read_bytes()
         if method == 'GET' and path == '/style.css':
             return 200, 'text/css; charset=utf-8', (Path(__file__).parent/'web/style.css').read_bytes()
+        if method == 'GET' and path in ('/brand/logo-full.svg', '/brand/icon.svg'):
+            return 200, 'image/svg+xml', (Path(__file__).parent/'web'/path.lstrip('/')).read_bytes()
         if method == 'GET' and path == '/api/status':
             return 200, None, dict(configured=self.value is not None, token=self.token,
                                    changeSeq=self.change_seq, appliedSeq=self.applied_seq)

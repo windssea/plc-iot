@@ -188,7 +188,7 @@ async function showDeviceList(){
     if(!deviceView||request!==deviceRequest)return;
     collectionMeta(data);
     if(!data.devices.length){
-      deviceState(!data.configured?'设备尚未初始化。请先在平台连接页完成设置。':data.configVersion===0?'尚未收到采集配置。请在 Hub 中配置子设备并下发。':'本版本没有子设备。');return;
+      deviceState(!data.configured?'设备尚未初始化。请先在平台连接页完成设置。':data.configVersion===0?'尚未收到采集配置。请在平台中配置子设备并下发。':'本版本没有子设备。');return;
     }
     deviceState('共 '+data.devices.length+' 台设备 · 展示的是本地保存的配置');
     const cards=data.devices.map(device=>{

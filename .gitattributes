@@ -1,0 +1,3 @@
+# Preserve the exact bytes of the shared brand masters across checkouts.
+/src/plcnext_iot/provisioning/web/brand/*.svg -text
+/src/plcnext_iot/provisioning/web/brand/palette.json -text

@@ -1,4 +1,4 @@
-"""Build multi-architecture images; default output is offline per-platform archives."""
+"""Build PLCnext IoT Hub Agent images, with offline per-platform archives by default."""
 import argparse
 from pathlib import Path
 import subprocess

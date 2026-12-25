@@ -33,4 +33,4 @@ for file in bootstrap.json mqtt.json; do
         install -m 640 -o root -g plcnext-iot "$target/deploy/linux/$file" "/etc/plcnext-iot/$file"
     fi
 done
-echo "Staged $target. Configure /etc/plcnext-iot, run preflight as the service user, then activate."
+echo "Staged PLCnext IoT Hub Agent at $target. Configure /etc/plcnext-iot, run preflight as the service user, then activate."

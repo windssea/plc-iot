@@ -1,4 +1,4 @@
-"""Publish an explicit full config snapshot and wait for the matching application ACK."""
+"""Publish a full config snapshot to a PLCnext IoT Hub Agent and wait for its application ACK."""
 import argparse
 import asyncio
 import json

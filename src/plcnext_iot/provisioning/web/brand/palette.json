@@ -1,0 +1,23 @@
+{
+  "name": "PLCnext IoT Hub",
+  "shortName": "IoT Hub",
+  "light": {
+    "teal": "#47979D",
+    "lime": "#9BBE3C",
+    "navy": "#193344",
+    "background": "#FFFFFF"
+  },
+  "dark": {
+    "teal": "#7DEAE0",
+    "lime": "#C5F063",
+    "white": "#FFFFFF",
+    "background": "#0E1E2B"
+  },
+  "film": {
+    "navy": "#193345",
+    "lime": "#C5F164",
+    "ring": "#2E555A",
+    "highlight": "#F9FEFF",
+    "core": "#AAF2ED"
+  }
+}

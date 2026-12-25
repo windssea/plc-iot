@@ -23,4 +23,4 @@ systemctl reset-failed plcnext-iot.service
 systemctl enable plcnext-iot.service
 systemctl start plcnext-iot.service
 systemctl is-active --quiet plcnext-iot.service
-echo 'Service process started. Verify MQTT heartbeat and child-device readings before acceptance.'
+echo 'PLCnext IoT Hub Agent started. Verify MQTT heartbeat and child-device readings before acceptance.'

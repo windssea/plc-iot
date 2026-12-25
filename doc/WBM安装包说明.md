@@ -1,4 +1,4 @@
-# WBM 安装包（0.2.0）
+# PLCnext IoT Hub · Agent WBM 安装包（0.2.0）
 
 当前 2152 可安装包位于 `dist/apps/0.2.0-vplc-x86/`（`minfirmware_version` 为 `25.6.0`）。更早的 `dist/apps/0.2.0/`、`0.2.0-fw25.6.0/`、`0.2.0-vplc-x86-64/` 不要再安装。镜像内含离线初始化页面，无需手动上传配置文件。
 
@@ -19,7 +19,7 @@ vPLC 上 `.app` 可以安装，但启动 OCI App-part 失败。产品虽带 App 
 
 1. 在 WBM 核对固件、Information > Type 和设备架构，选择对应包。
 2. 在 WBM 的 PLCnext Apps / AppManager 页面上传 `.app`，查看安装结果。若出现目标型号或真实性校验错误，保留完整错误信息以便调整正式包。
-3. 安装成功后启动 App，通过其 Initialization 端口链接或 `http://设备IP:8080` 打开初始化页面。
+3. 安装成功后启动 App，通过其 Initialization 条目中的 Open local Agent setup 端口链接或 `http://设备IP:8080` 打开初始化页面。既有安装包的链接文字可能为 Open local setup。
 4. 填写 PLC ID、MQTT Broker 和凭据，测试连接或离线保存。保存后自动启动采集 Agent；重启后自动读取已保存记录。
 
 8080 是独立 HTTP 入口，不继承 WBM 登录。首次初始化应在可信管理网络完成。vPLC 在宿主机映射 `8080:8080`，不要把初始化页指望成 vPLC 的 443/8443。端口冲突可改 Compose 的宿主机端口，或重建 2152 包时使用 `--web-port`。

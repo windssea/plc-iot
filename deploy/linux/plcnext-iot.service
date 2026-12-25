@@ -1,5 +1,5 @@
 [Unit]
-Description=PLCnext child-device IoT collector
+Description=PLCnext IoT Hub Agent
 Wants=network-online.target
 After=network-online.target
 StartLimitIntervalSec=300

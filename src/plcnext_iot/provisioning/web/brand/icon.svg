@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 154" role="img" aria-labelledby="brand-title">
+  <title id="brand-title">PLCnext IoT Hub</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .teal { fill: #7DEAE0; }
+      .lime { fill: #C5F063; }
+      .ink { fill: #FFFFFF; }
+    }
+  </style>
+  <g transform="translate(6.9 4.1)"><path class="teal" fill="#47979D" d="M70.1 0 112.2 24.3V51.6L70.1 27.3 28 51.6V24.3ZM0 72.9 23.6 59.2v48.6l42.1 24.3-23.6 13.7L0 121.5Z"/>
+  <path class="lime" fill="#9BBE3C" d="m140.2 72.9-23.6-13.7v48.6l-42.1 24.3 23.6 13.7 42.1-24.3Z"/>
+  <path class="ink" fill="#193344" d="M65.6 34.8h9v23.3h-9ZM48 88.4l4.5 7.8-20.2 11.7-4.5-7.8Zm44.2 0 20.2 11.7-4.5 7.8-20.2-11.7ZM84.5 80.9a14.4 14.4 0 1 1-28.8 0 14.4 14.4 0 1 1 28.8 0Z"/></g>
+</svg>

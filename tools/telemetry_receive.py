@@ -1,4 +1,4 @@
-"""Standalone durable MQTT receiver for integration; commit before data/ack=STORED."""
+"""Receive PLCnext IoT Hub telemetry over MQTT and commit before data/ack=STORED."""
 import argparse
 import asyncio
 import json

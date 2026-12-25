@@ -1,4 +1,4 @@
-"""Explicit offline migration; stop the IoT agent first. Never creates a source DB."""
+"""Migrate an existing Outbox offline after stopping the PLCnext IoT Hub Agent. The source DB must exist."""
 import argparse
 import json
 from pathlib import Path

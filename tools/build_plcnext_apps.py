@@ -1,4 +1,4 @@
-"""Build separate SquashFS PLCnext Function Extension packages from offline images."""
+"""Build PLCnext IoT Hub Agent Function Extension packages from offline images."""
 import argparse
 import gzip
 import hashlib
@@ -43,9 +43,9 @@ def metadata(profile, identifier, version, image_id, image_name, port, minimum):
     minimum = f'{parsed[0]}.{parsed[1]}.{parsed[2]}'
     if type(port) is not int or not 1024 <= port <= 65535:
         raise ValueError('Rootless web port must be 1024..65535')
-    return dict(plcnextapp=dict(name='PLCnext IoT', identifier=identifier, version=version,
+    return dict(plcnextapp=dict(name='PLCnext IoT Hub', identifier=identifier, version=version,
         target=profile['target'], minfirmware_version=minimum, licensetype='Free',
-        additionalInfo=[dict(key='Initialization',value='Open local setup',type='PortLink',url=str(port))]),
+        additionalInfo=[dict(key='Initialization',value='Open local Agent setup',type='PortLink',url=str(port))]),
         datastorage=dict(persistentdata=True,temporarydata=False,
             directoriesToCreate=dict(persistent=[dict(path='iot')])),
         ocicontainer=dict(quadletFiles=[dict(type='Main',path='/iot.container')],
@@ -58,7 +58,7 @@ def quadlet(image_id):
     if not re.fullmatch(r'[a-f0-9]{64}', image_id):
         raise ValueError('Invalid image ID')
     return f'''[Unit]
-Description=PLCnext IoT child-device collector
+Description=PLCnext IoT Hub Agent
 
 [Container]
 ContainerName=plcnext-iot_${{APP_ID}}

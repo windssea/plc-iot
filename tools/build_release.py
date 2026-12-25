@@ -1,4 +1,4 @@
-"""Build a source-only deployment archive from an explicit allowlist."""
+"""Build a source-only deployment archive for the PLCnext IoT Hub Agent."""
 import argparse
 import hashlib
 import io

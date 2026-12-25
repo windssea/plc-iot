@@ -19,6 +19,8 @@ class PlcnextAppTests(unittest.TestCase):
             self.assertFalse(value['updateconfigs']['autoupdate_enabled'])
             self.assertEqual(value['ocicontainer']['images'][0]['path'],'/images/iot.tar.gz')
             self.assertEqual(value['plcnextapp']['additionalInfo'][0]['type'],'PortLink')
+            self.assertEqual(value['plcnextapp']['name'], 'PLCnext IoT Hub')
+            self.assertEqual(value['plcnextapp']['additionalInfo'][0]['value'], 'Open local Agent setup')
 
     def test_architecture_and_app_identity_separated(self):
         self.assertEqual(TARGETS['axcf2152']['platform'],'linux/arm/v7')
@@ -30,6 +32,7 @@ class PlcnextAppTests(unittest.TestCase):
 
     def test_only_app_storage_and_rootless_user_mapping(self):
         definition=quadlet('a'*64)
+        self.assertIn('Description=PLCnext IoT Hub Agent\n', definition)
         self.assertIn('Volume=${APP_PERSISTENT_DIR}/iot:/var/lib/plcnext-iot',definition)
         self.assertIn('UserNS=keep-id:uid=10001,gid=10001',definition)
         self.assertIn('ContainerName=plcnext-iot_${APP_ID}',definition)

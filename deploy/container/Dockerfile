@@ -30,7 +30,8 @@ FROM dependencies-${TARGETARCH} AS dependencies
 
 FROM ${PYTHON_IMAGE} AS runtime
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="PLCnext IoT child-device collector" \
+LABEL org.opencontainers.image.title="PLCnext IoT Hub" \
+      org.opencontainers.image.description="PLCnext IoT Hub Agent for child-device collection" \
       org.opencontainers.image.version=$VERSION
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/opt/dependencies:/app/src
 WORKDIR /app

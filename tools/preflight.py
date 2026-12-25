@@ -1,4 +1,4 @@
-"""Local preflight: no broker connection, database migration or service mutation."""
+"""Check the PLCnext IoT Hub Agent locally without contacting the broker or changing data or services."""
 import argparse
 import hashlib
 import importlib.metadata

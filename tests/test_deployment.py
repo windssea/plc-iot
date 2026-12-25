@@ -23,6 +23,9 @@ class DeploymentTests(unittest.TestCase):
             with tarfile.open(archive) as stream:
                 stream.extractall(root, filter='data')
             release = root/'plcnext-iot-test-1'
+            brand = Path('src/plcnext_iot/provisioning/web/brand')
+            for name in ('logo-full.svg', 'icon.svg', 'palette.json'):
+                self.assertEqual((release/brand/name).read_bytes(), (ROOT/brand/name).read_bytes())
             bootstrap = root/'bootstrap.json'
             bootstrap.write_text(json.dumps(dict(gatewayId='PLC-test',dataDirectory=str(root),
                 operationTimeoutSeconds=5,queueCapacity=8)))
