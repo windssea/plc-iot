@@ -37,6 +37,35 @@ class SampleContext:
     gateway_id: str = ''
 
 
+def device_diagnostics(runner, device, now):
+    current = runner.runtime.sample_context(device.device_id, runner)
+    latest, last_result, error, last_good = runner.events.diagnostic_state(current)
+    qualities = []
+    for point in device.points:
+        if not point.enabled:
+            continue
+        sample = latest.get(point.point_id)
+        quality = sample.quality if sample else 'UNKNOWN'
+        if sample and now - last_result.get(point.point_id, sample.monotonic_time) >= point.stale_after_ms / 1000:
+            quality = 'STALE'
+        qualities.append(quality)
+    good = qualities.count('GOOD')
+    if runner._task is not None and runner._task.done():
+        state, error, good = 'OFFLINE', 'POLL_TASK_FAILED', 0
+    elif not error and all(q == 'UNKNOWN' for q in qualities):
+        state = 'CONNECTING'
+    else:
+        if good == len(qualities):
+            state = 'ONLINE'
+        elif not good and all(q in ('BAD_CONNECTION', 'BAD_TIMEOUT', 'STALE') for q in qualities):
+            state = 'OFFLINE'
+        else:
+            state = 'DEGRADED'
+        error = error or next((q for q in qualities if q != 'GOOD'), None)
+    return dict(deviceId=device.device_id, status=state, lastError=error,
+                lastGoodTimestamp=last_good), good, len(qualities)
+
+
 def _execution_key(device):
     # Reporting/name/unit belong to the published snapshot, not driver lifetime.
     return (device.protocol, device.connection,

@@ -1,6 +1,7 @@
 """Restartable scheduled OPC UA runner with the Modbus event/diagnostic contract."""
 import asyncio
 
+from plcnext_iot.devices.runtime import device_diagnostics
 from plcnext_iot.drivers.opcua import OpcUaReader
 from plcnext_iot.points.events import PointEvents
 from plcnext_iot.points.slots import skipped_before
@@ -11,17 +12,18 @@ class OpcUaRunner:
         self.device, self.runtime, self.samples = device, runtime, samples
         self._task = None
         self._reader = None
-        self.last_error = None
         self.latest = {}
-        self.last_good_timestamp = None
         self.skipped_polls = 0
         self.events = PointEvents(samples, self.latest)
         self._deadlines = {}
 
+    @property
+    def last_error(self):
+        return self.events.last_error
+
     async def start(self):
         if self._task is not None and not self._task.done():
             return
-        self.last_error = None
         self._task = asyncio.create_task(self._run(), name='opcua:' + self.device.device_id)
 
     async def stop(self):
@@ -34,29 +36,7 @@ class OpcUaRunner:
             self._reader = None
 
     def diagnostics(self, device, now):
-        qualities = []
-        for point in device.points:
-            if not point.enabled:
-                continue
-            sample = self.latest.get(point.point_id)
-            quality = sample.quality if sample else 'UNKNOWN'
-            if sample and now - self.events.last_result.get(point.point_id, sample.monotonic_time) >= point.stale_after_ms / 1000:
-                quality = 'STALE'
-            qualities.append(quality)
-        good = qualities.count('GOOD')
-        if not self.latest:
-            state = 'CONNECTING'
-        elif good == len(qualities):
-            state = 'ONLINE'
-        elif not good and all(q in ('BAD_CONNECTION', 'BAD_TIMEOUT', 'STALE') for q in qualities):
-            state = 'OFFLINE'
-        else:
-            state = 'DEGRADED'
-        error = self.last_error or next((q for q in qualities if q != 'GOOD'), None)
-        if self._task is not None and self._task.done():
-            state, error, good = 'OFFLINE', 'POLL_TASK_FAILED', 0
-        return dict(deviceId=device.device_id, status=state, lastError=error,
-                    lastGoodTimestamp=self.last_good_timestamp), good, len(qualities)
+        return device_diagnostics(self, device, now)
 
     def _before_read(self, point, nominal, origins):
         context = self.runtime.sample_context(self.device.device_id, self)
@@ -91,20 +71,13 @@ class OpcUaRunner:
             return self.runtime.sample_published_at
         return None
 
-    def _publish(self, point, value, quality, nominal, context):
+    def _publish(self, point, value, quality, nominal, context, source_timestamp_ms=None):
         if context is None:
             return
         captured = asyncio.get_running_loop().time()
         current = self.runtime.sample_context(self.device.device_id, self)
-        sample = self.events.result(context, point, value, quality, nominal, captured,
-                                    publish=context == current)
-        if context != current or sample is None:
-            return
-        if quality == 'GOOD':
-            self.last_good_timestamp = sample.timestamp
-            self.last_error = None
-        else:
-            self.last_error = quality
+        self.events.result(context, point, value, quality, nominal, captured,
+                           publish=context == current, source_timestamp_ms=source_timestamp_ms)
 
     async def _states(self):
         while True:
@@ -138,13 +111,13 @@ class OpcUaRunner:
                     raise
                 except RuntimeError as exc:
                     quality = str(exc) if str(exc).startswith('BAD_') else 'BAD_CONFIGURATION'
-                    self.last_error = quality
+                    self.events.last_error = quality
                     # Failed configuration has no fabricated physical results.
                     await asyncio.Event().wait()
                     return
                 except ConnectionError as exc:
                     quality = str(exc) if str(exc) in ('BAD_CONNECTION', 'BAD_TIMEOUT') else 'BAD_CONNECTION'
-                self.last_error = quality
+                self.events.last_error = quality
                 # No-result reconnect waits are represented by STALE and missed
                 # logical slots, never repeated synthetic BAD physical outcomes.
                 await asyncio.sleep(backoff)

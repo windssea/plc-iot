@@ -63,7 +63,7 @@ class BudgetTests(unittest.IsolatedAsyncioTestCase):
             calls = 0
             def __init__(self, connection, pool=None): pass
             def close(self): pass
-            async def read_block(self, block, budget):
+            async def read_block(self, block, budget, on_fallback=None):
                 self.calls += 1
                 if self.calls == 1:
                     raise ReadError('BAD_CONNECTION')

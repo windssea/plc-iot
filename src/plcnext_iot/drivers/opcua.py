@@ -1,5 +1,6 @@
 """Read-only scheduled OPC UA results; no MQTT or SQLite."""
 import asyncio
+from datetime import datetime, timedelta, timezone
 import math
 import os
 
@@ -175,7 +176,12 @@ class OpcUaReader:
                                 value = decode(point, data.Value.Value)
                             except (ValueError, TypeError, OverflowError):
                                 quality = 'BAD_DECODE'
-                        emit(point, value, quality, nominal, context)
+                        # Source time can stay fixed for constant values. Never use it as read completion.
+                        source = getattr(data, 'SourceTimestamp', None)
+                        source_ms = None
+                        if isinstance(source, datetime) and source.utcoffset() is not None:
+                            source_ms = (source - datetime(1970, 1, 1, tzinfo=timezone.utc)) // timedelta(milliseconds=1)
+                        emit(point, value, quality, nominal, context, source_ms)
                     except TimeoutError:
                         emit(point, None, 'BAD_TIMEOUT', nominal, context)
                     except UaStatusCodeError:

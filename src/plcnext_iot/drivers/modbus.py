@@ -125,8 +125,8 @@ class ModbusReader:
             width(point), point.poll_interval_ms, (point,)))
         return decode(point, values[:width(point)])
 
-    async def read_block(self, block, fallback_budget=4):
-        """Return point outcomes and extra requests consumed by illegal-address fallback."""
+    async def read_block(self, block, fallback_budget=4, on_fallback=None):
+        """Return completed outcomes only. Unattempted fallback points have no result."""
         try:
             values = await self._read_raw(block)
         except ReadError as exc:
@@ -135,8 +135,7 @@ class ModbusReader:
             results, used = {}, 0
             for point in block.points:
                 if used >= fallback_budget:
-                    results[point.point_id] = (None, 'BAD_PROTOCOL')
-                    continue
+                    break
                 used += 1
                 try:
                     raw = await self._read_raw(ReadBlock(point.modbus.area, point.modbus.address,
@@ -144,10 +143,11 @@ class ModbusReader:
                     results[point.point_id] = (decode(point, raw[:width(point)]), 'GOOD')
                 except ReadError as failure:
                     results[point.point_id] = (None, failure.quality)
-                    if failure.quality in ('BAD_TIMEOUT', 'BAD_CONNECTION'):
-                        for remaining in block.points[used:]:
-                            results[remaining.point_id] = (None, failure.quality)
-                        break
+                value, quality = results[point.point_id]
+                if on_fallback is not None:
+                    on_fallback(point, value, quality)
+                if quality in ('BAD_TIMEOUT', 'BAD_CONNECTION'):
+                    break
             return results, used
         results = {}
         for point in block.points:

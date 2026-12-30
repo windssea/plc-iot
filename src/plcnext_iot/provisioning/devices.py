@@ -80,6 +80,10 @@ def detail(device):
                            retryCount=connection.retry_count)
     if device.protocol == 'modbus_tcp':
         safe_connection['unitId'] = connection.unit_id
+        if connection.max_read_registers is not None:
+            safe_connection['maxReadRegisters'] = connection.max_read_registers
+        if connection.max_register_gap is not None:
+            safe_connection['maxRegisterGap'] = connection.max_register_gap
     else:
         safe_connection.update(path=connection.path, securityPolicy=connection.security_policy,
                                securityMode=connection.security_mode,

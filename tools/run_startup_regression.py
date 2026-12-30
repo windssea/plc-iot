@@ -12,7 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tests')]
 MODULES = ('test_modbus_pool', 'test_phase1_collectors', 'test_runtime_health',
-           'test_platform_time', 'test_timed_outbox', 'test_platform_mqtt')
+           'test_platform_time', 'test_timed_outbox', 'test_platform_mqtt', 'test_gateway_v1')
 
 
 def main():

@@ -148,7 +148,7 @@ function node(tag,text,className){
   if(className)result.className=className;
   return result;
 }
-function shown(value){return value===undefined||value===null||value===''?'—':String(value);}
+function shown(value,fallback='—'){return value==null||!String(value).trim()?fallback:String(value);}
 function onOff(value){return value===true?'已启用':value===false?'已停用':'—';}
 function factsInto(target,entries){
   target.replaceChildren(...entries.flatMap(([label,value])=>[node('dt',label),node('dd',shown(value))]));
@@ -193,8 +193,10 @@ async function showDeviceList(){
     deviceState('共 '+data.devices.length+' 台设备 · 展示的是本地保存的配置');
     const cards=data.devices.map(device=>{
       const card=node('article',undefined,'device-card');const header=node('div',undefined,'device-card-header');
-      const heading=node('div');heading.append(node('h3',device.name),node('p',device.deviceId,'device-id'));
-      const detail=node('button','详情');detail.type='button';detail.setAttribute('aria-label','查看 '+device.name+' 的详情');
+      const label=shown(device.name,device.deviceId),heading=node('div');
+      heading.append(node('h3',label));
+      if(label!==device.deviceId)heading.append(node('p',device.deviceId,'device-id'));
+      const detail=node('button','详情');detail.type='button';detail.setAttribute('aria-label','查看 '+label+' 的详情');
       detail.addEventListener('click',()=>showDeviceDetail(device.deviceId));header.append(heading,detail);
       const info=node('dl',undefined,'device-card-facts');
       factsInto(info,[['南向协议',PROTOCOLS[device.protocol]||device.protocol],['配置状态',onOff(device.enabled)],['点位数',device.pointCount]]);
@@ -212,16 +214,20 @@ function renderDeviceDetail(device){
   const body=$('#deviceDetailBody'),connection=device.connection;
   const connectionFields=[['主机',connection.host],['端口',connection.port]];
   if(device.protocol==='opcua')connectionFields.push(['路径',connection.path],['安全策略',connection.securityPolicy],['安全模式',connection.securityMode],['用户名',connection.usernameSet?'已设置':'未设置'],['密码',connection.passwordSet?'已设置':'未设置']);
-  else connectionFields.push(['Unit ID',connection.unitId]);
+  else{
+    connectionFields.push(['Unit ID',connection.unitId]);
+    if(connection.maxReadRegisters!=null)connectionFields.push(['合并读取寄存器上限',connection.maxReadRegisters+'（单点宽度超过上限时仍一次读全）']);
+    if(connection.maxRegisterGap!=null)connectionFields.push(['允许寄存器间隔',connection.maxRegisterGap]);
+  }
   connectionFields.push(['连接超时',shown(connection.connectTimeoutMs)+' ms'],['请求超时',shown(connection.requestTimeoutMs)+' ms'],['重试次数',connection.retryCount]);
-  const nodes=[detailSection('设备信息',[['设备名称',device.name],['设备标识',device.deviceId],['南向协议',PROTOCOLS[device.protocol]||device.protocol],['配置状态',onOff(device.enabled)]]),detailSection('连接配置',connectionFields),node('h3','采集点位（'+device.points.length+'）','points-heading')];
+  const nodes=[detailSection('设备信息',[['设备名称',shown(device.name,device.deviceId)],['设备标识',device.deviceId],['南向协议',PROTOCOLS[device.protocol]||device.protocol],['配置状态',onOff(device.enabled)]]),detailSection('连接配置',connectionFields),node('h3','采集点位（'+device.points.length+'）','points-heading')];
   if(!device.points.length)nodes.push(node('p','该设备没有采集点位。'));
   for(const point of device.points){
     const entries=[['点位标识',point.pointId],['配置状态',onOff(point.enabled)],['数据类型',point.dataType],['单位',point.unit]];
     if(point.modbus)entries.push(['寄存器区域',AREAS[point.modbus.area]||point.modbus.area],['零基地址',point.modbus.address],['字节序',point.modbus.byteOrder]);
     if(point.opcua)entries.push(['Node ID',point.opcua.nodeId]);
-    entries.push(['比例因子',point.scale],['偏移',point.offset],['采集周期',shown(point.pollIntervalMs)+' ms'],['报告模式',REPORT_MODES[point.reportMode]||point.reportMode],['报告周期',shown(point.reportIntervalMs)+' ms'],['死区',point.deadband],['失效时间',shown(point.staleAfterMs)+' ms']);
-    nodes.push(detailSection(point.name||point.pointId,entries));
+    entries.push(['比例因子',point.scale],['偏移',point.offset],['采集周期',shown(point.pollIntervalMs)+' ms'],['报告模式',REPORT_MODES[point.reportMode]||point.reportMode],['报告周期',shown(point.reportIntervalMs)+' ms'],['死区',point.deadband],['现场失效时间',shown(point.staleAfterMs)+' ms']);
+    nodes.push(detailSection(shown(point.name,point.pointId),entries));
   }
   body.replaceChildren(...nodes);
 }
@@ -284,9 +290,11 @@ function clearSampleValues(view,quality){
 function startSamples(data){
   const rows=new Map(),entries=[];
   for(const point of data.device.points){
-    const row=node('tr'),name=node('td',point.name||point.pointId),value=node('td','—'),time=node('td','—'),quality=node('td','尚无采样','sample-quality unknown');
-    name.append(node('small',point.pointId));row.append(name,value,time,quality);entries.push(row);
-    rows.set(point.pointId,{point,value,time,quality});
+    const label=shown(point.name,point.pointId);
+    const row=node('tr'),name=node('td',label),value=node('td','—'),time=node('td','—'),quality=node('td','尚无采样','sample-quality unknown');
+    if(label!==point.pointId)name.append(node('small',point.pointId));
+    row.append(name,value,time,quality);entries.push(row);
+    rows.set(point.pointId,{point,value,time,quality,unit:shown(point.unit,'')});
   }
   $('#samplesBody').replaceChildren(...entries);$('#liveSamples').hidden=false;
   $('#samplesEmpty').hidden=entries.length>0;
@@ -325,7 +333,7 @@ function paintSamples(view,data){
     const labels={GOOD:'良好',UNKNOWN:'尚无采样',DISABLED:'已停用',STALE:'陈旧'};
     const label=labels[quality]||(quality.startsWith('BAD_')?'异常（'+quality+'）':'未知（'+quality+'）');
     const hasValue=quality==='GOOD'&&sample&&sample.value!==undefined&&sample.value!==null;
-    const value=hasValue?sampleValue(sample.value,row.point)+(row.point.unit?' '+row.point.unit:''):'—';
+    const value=hasValue?sampleValue(sample.value,row.point)+(row.unit?' '+row.unit:''):'—';
     sampleRawTitle(row,hasValue?String(sample.value):'');
     setText(row.value,value);setText(row.time,disabled?'—':sampleTime(sample&&sample.timestamp));setText(row.quality,label);
     const color=quality==='GOOD'?'good':quality==='STALE'?'stale':quality.startsWith('BAD_')?'bad':'unknown';
@@ -351,7 +359,7 @@ async function refreshSamples(){
     if(data.configVersion!==view.version||data.deviceId!==view.deviceId||data.gatewayId!==view.gatewayId){const error=Error();error.status=409;throw error;}
     if(!Array.isArray(data.points))throw Error('INVALID_SAMPLES');
     paintSamples(view,data);
-    sampleStatus('最近读取：'+sampleTime(Date.now())+' · 下表时间是实际采集时间。'+($('#autoSamples').checked?' 每次请求完成后间隔 5 秒刷新。':' 自动刷新未开启，显示上次读取的采样。'));
+    sampleStatus('最近刷新：'+sampleTime(Date.now())+' · 成功值显示实际采集时间，异常和状态行显示结果或检测时间。'+($('#autoSamples').checked?' 每次请求完成后间隔 5 秒刷新。':' 自动刷新未开启，显示上次读取的采样。'));
   }catch(error){
     if(!sampleViewActive(view)||view.controller!==controller)return;
     clearSampleValues(view,'读取失败');

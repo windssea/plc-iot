@@ -107,6 +107,41 @@ class TimedOutboxTests(unittest.TestCase):
         self.assertTrue(self.store.acknowledge(ack('batch-one')))
         self.assertEqual(self.session.facts['late_stored'],1)
 
+    def test_exact_seven_day_lower_bound_expires_at_equality(self):
+        self.start()
+        now = self.time.snapshot()
+        for delta in (-1, 0, 1):
+            key = f'age{delta}'
+            self.admitted(key, delta + 2)
+            row = self.session.entries[key].row
+            row['enqueued_utc_ms'] = now.utc_ms - now.uncertainty_ms - row['uncertainty_ms'] - 604800000 - delta
+        self.store._expire()
+        self.assertEqual({key: entry.row['state'] for key, entry in self.session.entries.items()},
+                         {'age-1': 'PENDING', 'age0': 'DEAD', 'age1': 'DEAD'})
+
+    def test_identical_batch_retry_and_same_id_conflict(self):
+        self.start()
+        raw = self.admitted()
+        self.assertTrue(self.store.enqueue(raw, time_token=self.time.token()))
+        with self.assertRaisesRegex(ValueError, 'Batch identity conflict'):
+            self.store.enqueue(wire('batch-one', BASE + 1), time_token=self.time.token())
+        self.assertEqual(self.store.reserve(time_token=self.time.token()), raw)
+        self.c.advance(30000)
+        self.assertEqual(self.store.reserve(time_token=self.time.token()), raw)
+        self.assertTrue(self.store.acknowledge(ack('batch-one')))
+        self.assertFalse(self.store.acknowledge(ack('batch-one')))
+
+    def test_future_header_limit_includes_current_uncertainty(self):
+        self.start()
+        now = self.time.snapshot()
+        limit = now.utc_ms + now.uncertainty_ms + 300000
+        future = wire('future', limit + 1)
+        for raw in (future, wire('four', now.utc_ms + 240000), wire('five', limit)):
+            self.assertTrue(self.store.enqueue(raw, time_token=self.time.token()))
+        self.assertEqual(self.store.stats()['maintenance_batches'], 1)
+        self.assertEqual(json.loads(self.store.reserve(time_token=self.time.token()))['messageId'], 'four')
+        self.assertEqual(self.repo.payload('future'), future)
+
     def test_expiry_requires_lower_bound_not_midpoint_and_source_must_match(self):
         self.start();self.admitted()
         at=self.repo.records['batch-one'][0]['enqueued_utc_ms']

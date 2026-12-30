@@ -95,7 +95,7 @@ class CollectorTests(unittest.IsolatedAsyncioTestCase):
         class Reader:
             def __init__(self,*_):pass
             def close(self):pass
-            async def read_block(self,block,budget):
+            async def read_block(self,block,budget,on_fallback=None):
                 entered.set();await release.wait()
                 return {p.point_id:(42,'GOOD') for p in block.points},0
         with patch('plcnext_iot.devices.modbus.ModbusReader',Reader):

@@ -58,6 +58,7 @@ class HealthPublisher:
             stats = await self.telemetry.stats() if self.telemetry else {}
             queue = dict(batches=stats.get('pending', 0) + stats.get('dead', 0),
                          payloadBytes=stats.get('payload_bytes', 0), droppedBatches=stats.get('dropped', 0))
+            config = self.agent.runtime.snapshot
             heartbeat = self.snapshot(session_id, queue)
             now = time.monotonic()
             if heartbeat is not None:
@@ -73,6 +74,10 @@ class HealthPublisher:
                         continue
                 current = set()
                 for device in heartbeat['devices']:
+                    # A previous publish may have awaited PUBACK across an activation.
+                    if (self.agent.runtime.snapshot is not config or self.agent.active_config_version != version
+                            or self.agent.state != heartbeat['agentState']):
+                        break
                     key = device['deviceId']
                     current.add(key)
                     signature = (version, device['status'], device['lastError'])

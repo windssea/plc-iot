@@ -28,6 +28,7 @@ class Sample:
     clock_revision: int = 0
     time_source: str = 'SYSTEM_RTC_COMPAT'
     gateway_id: str | None = None
+    source_timestamp_ms: int | None = None
 
     def __post_init__(self):
         if self.timestamp is not None and (type(self.timestamp) is not int or not 0 <= self.timestamp <= MAX_SEQUENCE):
@@ -80,7 +81,8 @@ class SampleBuffer:
         self._last_put_sequence = 0
 
     def capture(self, version, device, point, value, quality, *, completed, nominal,
-                origin, generation=0, kind='PHYSICAL_RESULT', gateway_id=None, clock_reading=None):
+                origin, generation=0, kind='PHYSICAL_RESULT', gateway_id=None, clock_reading=None,
+                source_timestamp_ms=None):
         completed_ms = round(completed * 1000)
         nominal_ms = None if nominal is None else round(nominal * 1000)
         if kind not in ('PHYSICAL_RESULT', 'QUALITY_STATE') or (kind == 'PHYSICAL_RESULT') != (nominal is not None):
@@ -100,7 +102,7 @@ class SampleBuffer:
                             self.boot_context.boot_id, sequence,
                             nominal_ms, completed_ms, kind, round(origin * 1000), generation,
                             clock.generation, clock.time_valid, clock.clock_revision, clock.source,
-                            gateway_id or self.gateway_id)
+                            gateway_id or self.gateway_id, source_timestamp_ms)
         except (ValueError,TypeError,OverflowError):
             self.accounting_complete=False;self.boot_context.accounting.incomplete()
             raise

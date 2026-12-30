@@ -58,7 +58,42 @@ test('device list retains malicious names as literal text and opens encoded vers
   const text=h.elements['#deviceDetailBody'].textContent;
   for(const value of ['192.168.10.101','Unit ID','uint16','保持寄存器','AB','0.1','Voltage','5000 ms'])assert.ok(text.includes(value),value);
   assert.ok(text.includes('变化上报'));
+  assert.doesNotMatch(text,/寄存器上限|允许寄存器间隔/);
   assert.match(h.elements['#configFacts'].textContent,/v12/);
+});
+test('register merge limit explains the complete wide-point read',async()=>{
+  const h=await harness();await h.open();
+  const point=device.points[0];
+  const wide={...device,connection:{...device.connection,maxReadRegisters:1},
+    points:[{...point,dataType:'uint32',modbus:{...point.modbus,byteOrder:'ABCD'}}]};
+  h.routes.set('/api/devices/meter%2FA%3FB?configVersion=12',()=>({...detail,device:wide}));
+  await h.run("showDeviceDetail('meter/A?B')");
+  const text=h.elements['#deviceDetailBody'].textContent;
+  assert.match(text,/合并读取寄存器上限1/);
+  assert.match(text,/单点宽度超过上限时仍一次读全/);
+  assert.doesNotMatch(text,/单次读取寄存器上限|允许寄存器间隔/);
+});
+test('blank field names fall back to IDs without adopting platform labels or thresholds',async()=>{
+  const h=await harness();
+  const local={...device,name:'  ',alias:'平台设备',connection:{...device.connection,maxReadRegisters:16,maxRegisterGap:0},points:device.points.map(p=>({
+    ...p,name:'　',alias:'平台点位',unit:'  ',T:60000,reportMode:'change'
+  }))};
+  h.routes.set('/api/devices',()=>({...metadata,devices:[local]}));
+  h.routes.set('/api/devices/meter%2FA%3FB?configVersion=12',()=>({...metadata,device:local}));
+  await h.open();
+  const [heading,button]=h.elements['#deviceList'].children[0].children[0].children;
+  assert.equal(heading.textContent,local.deviceId);
+  assert.equal(button.attributes['aria-label'],'查看 '+local.deviceId+' 的详情');
+  await button.listeners.click();
+  const body=h.elements['#deviceDetailBody'];
+  assert.equal(body.children[3].children[0].textContent,'voltage');
+  assert.match(body.textContent,/设备名称meter\/A\?B/);
+  assert.match(body.textContent,/单位—/);
+  assert.match(body.textContent,/现场失效时间5000 ms/);
+  assert.match(body.textContent,/合并读取寄存器上限16/);
+  assert.match(body.textContent,/允许寄存器间隔0/);
+  assert.match(body.textContent,/变化上报/);
+  assert.doesNotMatch(body.textContent,/平台设备|平台点位|60000 ms/);
 });
 test('OPC UA shows connection, Node ID, every point and credential flags only',async()=>{
   const h=await harness();await h.open();

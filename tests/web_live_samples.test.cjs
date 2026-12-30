@@ -51,6 +51,25 @@ test('typed zero/false, unit, true sample time and hostile text render safely',a
   h.routes.set(url,()=>response(good.map(s=>s.pointId==='zero'?{...s,value:4.429999828338623}:s)));
   await h.run("showDeviceDetail('d/A')");await settle();assert.equal(h.row(0)[1].textContent,'4.43 bar');assert.equal(h.row(0)[1].attributes.title,'原始值：4.429999828338623');
 });
+test('rounded engineering display retains the full number used for deadband',async()=>{
+  const h=await harness();await h.open();
+  for(const raw of [2,3]){
+    h.routes.set(url,()=>response([{...good[0],value:raw*0.1}]));
+    await h.run('refreshSamples()');
+    assert.equal(h.row(0)[1].textContent,raw===2?'0.2 bar':'0.3 bar');
+  }
+  assert.equal(h.row(0)[1].attributes.title,'原始值：0.30000000000000004');
+});
+test('blank labels and units use one local ID and no inferred unit',async()=>{
+  const h=await harness();
+  const points=[point('zero',{name:'  ',unit:'　',alias:'平台名称'}),point('bool',{name:'现场开关',unit:undefined})];
+  h.routes.set('/api/devices/d%2FA?configVersion=2',()=>({...metadata,device:{...device,points}}));
+  await h.open();
+  assert.equal(h.row(0)[0].textContent,'zero');
+  assert.equal(h.row(0)[1].textContent,'0');
+  assert.equal(h.row(1)[0].textContent,'现场开关bool');
+  assert.equal(h.row(1)[1].textContent,'false');
+});
 test('completed polls only update changed cells and never reload configuration',async()=>{
   const h=await harness();await h.open();const row=h.row(0),body=h.elements['#deviceDetailBody'].children,write=row[1].writes;
   await h.advance(5000);assert.strictEqual(h.row(0),row);assert.strictEqual(h.elements['#deviceDetailBody'].children,body);assert.equal(row[1].writes,write);

@@ -40,7 +40,7 @@ class ModbusTests(unittest.IsolatedAsyncioTestCase):
         results, extra = await self.reader.read_block(plan_reads(points)[0])
         self.assertEqual(extra, 4)
         self.assertEqual(len(self.requests), 5)
-        self.assertEqual(len(results), 8)
+        self.assertEqual(set(results), {'p0', 'p1', 'p2', 'p3'})
         self.assertTrue(all(q == 'BAD_PROTOCOL' for _, q in results.values()))
 
     async def test_short_block_is_protocol_error_without_fallback(self):
